@@ -2,6 +2,9 @@
 #import "LASpotifyRoutes.h"
 #import "Discovery.h"
 #import "Player.h"
+#import <AVFoundation/AVFoundation.h>
+
+static char SystemVolumeContext;
 
 @interface LASpotifyRoutes : UITableViewController <UIAlertViewDelegate>
 @end
@@ -9,6 +12,7 @@
 @implementation LASpotifyRoutes {
     LADiscovery *_discovery;
     LAPlayer *_player;
+    AVAudioSession *_audioSession;
     NSArray *_receivers;
     LAReceiver *_destination;
     NSString *_detail;
@@ -24,6 +28,9 @@
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
         initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refresh)];
     _player = [LAPlayer new];
+    _audioSession = [AVAudioSession sharedInstance];
+    [_audioSession addObserver:self forKeyPath:@"outputVolume"
+        options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:&SystemVolumeContext];
     _discovery = [LADiscovery new];
     __weak LASpotifyRoutes *weakSelf = self;
     _discovery.updated = ^(NSArray *items) { [weakSelf updateReceivers:items]; };
@@ -31,6 +38,20 @@
     _player.statusChanged = ^(NSString *status) { [weakSelf updateStatus:status]; };
     _player.pinRequired = ^(NSString *name) { [weakSelf requestPIN:name]; };
     _player.finished = ^(NSString *status) { [weakSelf finish:status]; };
+}
+
+- (void)dealloc {
+    [_audioSession removeObserver:self forKeyPath:@"outputVolume" context:&SystemVolumeContext];
+}
+
+- (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object
+                       change:(NSDictionary *)change context:(void *)context {
+    if (context != &SystemVolumeContext) {
+        [super observeValueForKeyPath:path ofObject:object change:change context:context];
+        return;
+    }
+    NSNumber *volume = change[NSKeyValueChangeNewKey];
+    if ([volume isKindOfClass:[NSNumber class]]) [_player setLiveVolume:volume.floatValue];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -112,6 +133,7 @@
     LAReceiver *receiver = _receivers[index.row];
     if (receiver.availability) return;
     _destination = receiver;
+    [_player setLiveVolume:_audioSession.outputVolume];
     [_player playLiveOnReceiver:receiver];
     [table reloadData];
 }

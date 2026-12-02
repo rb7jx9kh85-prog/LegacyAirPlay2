@@ -110,6 +110,7 @@ private:
 @implementation LAPlayer {
     dispatch_queue_t _worker;
     std::atomic<bool> _cancel;
+    std::atomic<int> _liveVolume;
     BOOL _live;
     NSString *_pin;
 }
@@ -118,6 +119,7 @@ private:
     if ((self = [super init])) {
         _worker = dispatch_queue_create("com.alpinia.legacyairplay2.player", DISPATCH_QUEUE_SERIAL);
         _cancel.store(false);
+        _liveVolume.store(-1);
     }
     return self;
 }
@@ -132,6 +134,11 @@ private:
 
 - (void)playLiveOnReceiver:(LAReceiver *)receiver {
     [self begin:nil live:YES receiver:receiver];
+}
+
+- (void)setLiveVolume:(float)volume {
+    if (volume >= 0.0f && volume <= 1.0f)
+        _liveVolume.store(static_cast<int>(volume * 100.0f + 0.5f));
 }
 
 - (void)begin:(NSURL *)file live:(BOOL)live receiver:(LAReceiver *)receiver {
@@ -223,6 +230,20 @@ private:
     sender.setIdentity({"LegacyAirPlay 2", identity.UTF8String, "iPhone4,1"});
     sender.start(receiver.address.UTF8String, uint16_t(receiver.port), receiver.name.UTF8String);
 
+    int lastVolume = -1;
+    const auto volumeInterval = milliseconds(100);
+    const auto applyLiveVolume = [&] {
+        const int volume = _liveVolume.load();
+        if (volume < 0 || volume == lastVolume) return;
+        sender.setVolume(volume);
+        lastVolume = volume;
+        if (streaming) NSLog(@"[LegacyAirPlay2] Requested AirPlay volume %d%%", volume);
+    };
+    // start() resets pending volume. Seed it before processing the handshake,
+    // so the first SET_PARAMETER uses the phone level instead of full volume.
+    if (live) applyLiveVolume();
+    auto nextVolumeUpdate = RaopSender::Clock::now() + volumeInterval;
+
     std::array<int16_t, 2048> buffer;
     uint64_t frames = 0;
     bool eof = false;
@@ -241,6 +262,13 @@ private:
                     ? @"Format AirPlay non pris en charge. Retour à l’iPhone."
                     : @"Envoi trop lent. Retour à l’iPhone.";
                 break;
+            }
+            if (live) {
+                const auto now = RaopSender::Clock::now();
+                if (now >= nextVolumeUpdate) {
+                    applyLiveVolume();
+                    nextVolumeUpdate = now + volumeInterval;
+                }
             }
             if (output && !reportedPCM && output->samples.availableRead()) {
                 reportedPCM = true;

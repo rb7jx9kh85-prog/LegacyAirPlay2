@@ -15,3 +15,9 @@ Indiquez le SDK iPhoneOS 9.3 local avec `IOS_SDK`, puis lancez `make spotify6`. 
 La compilation 1.2.4 a été installée par USB sur un iPhone 4S sous iOS 6.1.3. Dans Spotify6 AirPlay, l’utilisateur a sélectionné une Sonos One et a confirmé avoir entendu un morceau. Le journal USB de l’application confirmait l’établissement de la session AirPlay 2 et la réception de buffers audio du lecteur. L’émetteur de test sur Mac était à l’arrêt. Les quatre tests portables, dont celui du tampon et du repli vers l’iPhone, ont réussi.
 
 La reprise après interruption, le passage d’un morceau à l’autre et les commandes à distance restent à vérifier.
+
+## Volume
+
+Les deux thèmes de l’écran de lecture proposent le curseur de volume iOS. Quand Spotify6 AirPlay envoie un morceau à une enceinte, le volume média du téléphone pilote aussi le volume AirPlay de l’enceinte. La session démarre au niveau média déjà choisi sur l’iPhone.
+
+Sous iOS 6, appuyez deux fois sur Home pendant la lecture, puis faites deux glissements vers la droite sur la barre du multitâche pour afficher le curseur. Le lecteur et ce curseur partagent le même volume. [Guide de l’iPhone sous iOS 6](https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=60)

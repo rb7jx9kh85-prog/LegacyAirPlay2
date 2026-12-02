@@ -1042,6 +1042,36 @@ void testAp2Transient() {
     CHECK(r.io.tcpFlushCloses[0] == 1 && r.io.tcpCloses[1] == 1 && !r.io.anyUdpOpen(), "control flushed + event + udp released");
 }
 
+void testAp2Volume() {
+    g_test = "ap2 encrypted volume";
+    Rig r;
+    r.rx.mode = FakeReceiver::Mode::Ap2Transient;
+    r.sender->setAuth(RaopDeviceInfo::Auth::HapTransient, true, "receiver", "", "");
+    r.sender->start(r.peerIp, 7000, "Living Room");
+    r.sender->setVolume(35.0);
+    r.connectControl();
+    r.exchange();
+    REQUIRE(r.launchedOk && *r.launchedOk, "audio session started");
+
+    const Request* initial = r.rx.last("SET_PARAMETER");
+    REQUIRE(initial, "initial volume reached receiver");
+    CHECK(initial->body == "volume: -19.500000" && initial->h("content-type") == "text/parameters",
+          "receiver starts with the volume set during the handshake");
+
+    r.sender->setVolume(0.0);
+    r.exchange();
+    const Request* muted = r.rx.last("SET_PARAMETER");
+    REQUIRE(muted && r.rx.count("SET_PARAMETER") == 2, "mute sent during playback");
+    CHECK(muted->body == "volume: -144.000000", "zero silences the receiver");
+
+    r.sender->setVolume(65.0);
+    r.exchange();
+    const Request* louder = r.rx.last("SET_PARAMETER");
+    REQUIRE(louder && r.rx.count("SET_PARAMETER") == 3, "volume sent during playback");
+    CHECK(louder->body == "volume: -10.500000" && r.rx.encrypted && !r.rx.controlDecryptFailed,
+          "volume updates use the authenticated encrypted control channel");
+}
+
 void testAp2PinPairingThenStoredCredentials() {
     g_test = "ap2 pin pairing (apple tv)";
     Rig r;
@@ -1453,6 +1483,7 @@ int main() {
     testCredsCodec();
     testAp1Session();
     testAp2Transient();
+    testAp2Volume();
     testAp2PinPairingThenStoredCredentials();
     testStrictReceiverAuth();
     testFailurePaths();

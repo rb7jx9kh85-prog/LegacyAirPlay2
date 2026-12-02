@@ -89,7 +89,7 @@ while IFS= read -r symbol; do lookup+=(-U "$symbol"); done < "$symbols"
 bundle=com.alpinia.spotify6.airplay
 plist=/usr/libexec/PlistBuddy
 "$plist" -c "Set :CFBundleIdentifier $bundle" -c 'Set :CFBundleDisplayName Spotify6 AirPlay' \
-    -c 'Set :CFBundleVersion 1.2.4' -c 'Add :MinimumOSVersion string 6.0' "$app/Info.plist"
+    -c 'Set :CFBundleVersion 1.2.5' -c 'Add :MinimumOSVersion string 6.0' "$app/Info.plist"
 printf '"CFBundleDisplayName" = "Spotify6 AirPlay";\n' > "$app/en.lproj/InfoPlist.strings"
 cp ent.plist "$stage/entitlements.plist"
 "$plist" -c "Set :application-identifier $bundle" -c 'Add :keychain-access-groups array' \
