@@ -9,3 +9,9 @@ Cette version a son propre identifiant d’app, une icône bleue et un compte d�
 ## Construction
 
 Indiquez le SDK iPhoneOS 9.3 local avec `IOS_SDK`, puis lancez `make spotify6`. Le script construit les dépendances du commit Spotify6 sélectionné, applique le correctif et génère `build/Spotify6-AirPlay.ipa` en ARMv7, cible iOS 6.0. L’IPA se teste via AppSync et le service USB sur le 4S identifié.
+
+## Essai sur iPhone 4S
+
+La compilation 1.2.4 a été installée par USB sur un iPhone 4S sous iOS 6.1.3. Dans Spotify6 AirPlay, l’utilisateur a sélectionné une Sonos One et a confirmé avoir entendu un morceau. Le journal USB de l’application confirmait l’établissement de la session AirPlay 2 et la réception de buffers audio du lecteur. L’émetteur de test sur Mac était à l’arrêt. Les quatre tests portables, dont celui du tampon et du repli vers l’iPhone, ont réussi.
+
+La reprise après interruption, le passage d’un morceau à l’autre et les commandes à distance restent à vérifier.
