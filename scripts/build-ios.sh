@@ -42,7 +42,7 @@ for source in diagnostic-app/*.m diagnostic-app/*.mm; do
     objects+=("$object")
 done
 "$classic" -arch armv7 -ios_version_min 6.0 -sdk_version "$sdk_version" -syslibroot "$IOS_SDK" \
-    -framework UIKit -framework Foundation -framework CoreFoundation -framework AudioToolbox -framework Security -framework CFNetwork \
+    -framework UIKit -framework Foundation -framework CoreFoundation -framework AudioToolbox -framework Security \
     "${link_paths[@]}" -lobjc -lSystem -lc++ -lc++abi -dead_strip -o "$app/LegacyAirPlay2" "${objects[@]}" \
     build/armv7/libraop_sender.a build/armv7/libairplay_crypto.a build/armv7/libed25519.a \
     build/armv7/mbedtls/library/libmbedcrypto.a

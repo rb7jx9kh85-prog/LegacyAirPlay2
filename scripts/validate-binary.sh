@@ -12,11 +12,11 @@ printf '%s\n' "$load" | awk '/cmd LC_VERSION_MIN_IPHONEOS/ { found=1; next } fou
 otool -L "$binary"
 otool -L "$binary" | awk 'NR>1 {print $1}' | while IFS= read -r library; do
     case "$library" in
-        /System/Library/Frameworks/UIKit.framework/UIKit|/System/Library/Frameworks/Foundation.framework/Foundation|/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation|/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox|/System/Library/Frameworks/Security.framework/Security|/System/Library/Frameworks/CFNetwork.framework/CFNetwork|/usr/lib/libobjc.A.dylib|/usr/lib/libSystem.B.dylib|/usr/lib/libc++.1.dylib|/usr/lib/libc++abi.dylib) ;;
+        /System/Library/Frameworks/UIKit.framework/UIKit|/System/Library/Frameworks/Foundation.framework/Foundation|/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation|/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox|/System/Library/Frameworks/Security.framework/Security|/usr/lib/libobjc.A.dylib|/usr/lib/libSystem.B.dylib|/usr/lib/libc++.1.dylib|/usr/lib/libc++abi.dylib) ;;
         *) printf 'Unexpected library %s\n' "$library" >&2; exit 1 ;;
     esac
 done
-if nm -u "$binary" | rg '(_clock_gettime|_getentropy|_arc4random_buf|bad_function_callD|__libcpp_verbose_abort)'; then
+if nm -u "$binary" | rg '(_clock_gettime|_getentropy|_arc4random_buf|bad_function_callD|__libcpp_verbose_abort|OBJC_CLASS_\$_NSNetService)'; then
     echo 'Known-unavailable or unaudited import' >&2
     exit 1
 fi

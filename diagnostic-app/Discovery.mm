@@ -32,14 +32,23 @@ static NSString *Address(NSNetService *service) {
     NSArray *_browsers;
     NSMutableDictionary *_services;
     NSMutableSet *_resolved;
+    Class _serviceClass;
 }
 
 - (void)start {
     [self stop];
+    // iOS 6 can register these classes in a different image than the SDK's
+    // CFNetwork text stubs. Resolve them after Foundation has been loaded.
+    _serviceClass = NSClassFromString(@"NSNetService");
+    Class browserClass = NSClassFromString(@"NSNetServiceBrowser");
+    if (!_serviceClass || !browserClass) {
+        if (self.failed) self.failed();
+        return;
+    }
     _services = [NSMutableDictionary new];
     _resolved = [NSMutableSet new];
-    NSNetServiceBrowser *airplay = [NSNetServiceBrowser new];
-    NSNetServiceBrowser *raop = [NSNetServiceBrowser new];
+    NSNetServiceBrowser *airplay = [browserClass new];
+    NSNetServiceBrowser *raop = [browserClass new];
     _browsers = @[airplay, raop];
     airplay.delegate = self;
     raop.delegate = self;
@@ -75,10 +84,10 @@ static NSString *Address(NSNetService *service) {
     for (NSString *key in _resolved) {
         NSNetService *service = _services[key];
         if (![service.type hasPrefix:@"_airplay."]) continue;
-        NSDictionary *txt = [NSNetService dictionaryFromTXTRecordData:service.TXTRecordData ?: [NSData data]];
+        NSDictionary *txt = [_serviceClass dictionaryFromTXTRecordData:service.TXTRecordData ?: [NSData data]];
         NSString *identifier = [[TXT(txt, @"deviceid") stringByReplacingOccurrencesOfString:@":" withString:@""] lowercaseString];
         NSNetService *raop = raopServices[identifier];
-        NSDictionary *rtxt = [NSNetService dictionaryFromTXTRecordData:raop.TXTRecordData ?: [NSData data]];
+        NSDictionary *rtxt = [_serviceClass dictionaryFromTXTRecordData:raop.TXTRecordData ?: [NSData data]];
         NSString *model = TXT(txt, @"model");
         NSString *flags = TXT(txt, @"flags");
         if (!flags.length) flags = TXT(rtxt, @"sf");

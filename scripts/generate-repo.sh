@@ -12,6 +12,8 @@ site=$(mktemp -d "$PWD/build/site.XXXXXXXX")
 trap 'rm -rf "$site"' EXIT
 mkdir -p "$site/debs"
 cp -R distribution/. "$site/"
+display_version=$(printf '%s' "$version" | tr '~' '-')
+sed -i '' -e "s|@DISPLAY_VERSION@|$display_version|g" -e "s|@DEB_FILENAME@|$filename|g" "$site/index.html"
 : > "$site/.nojekyll"
 cp build/LegacyAirPlay2.app/Icon.png "$site/CydiaIcon.png"
 cp "$package" "$site/debs/$filename"

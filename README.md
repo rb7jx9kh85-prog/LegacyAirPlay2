@@ -1,6 +1,6 @@
 # LegacyAirPlay 2
 
-Application de diagnostic AirPlay 2 expérimentale pour iPhone 4S jailbreaké. Elle découvre les annonces Bonjour, puis envoie un signal ou un fichier audio local vers une enceinte choisie, directement sur le Wi-Fi. Le moteur AirPlay 2 temps réel a établi une session chiffrée avec une Sonos One depuis macOS et le signal a été entendu.
+Application de diagnostic AirPlay 2 expérimentale pour iPhone 4S jailbreaké. Elle découvre les annonces Bonjour, puis envoie un signal ou un fichier audio local vers une enceinte choisie, directement sur le Wi-Fi. Le signal AirPlay 2 a été entendu sur une Sonos One depuis macOS et depuis un iPhone 4S sous iOS 6.1.3.
 
 - [Page du paquet](https://rb7jx9kh85-prog.github.io/LegacyAirPlay2/)
 - [Versions téléchargeables](https://github.com/rb7jx9kh85-prog/LegacyAirPlay2/releases)
