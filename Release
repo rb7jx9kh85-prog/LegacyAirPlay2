@@ -1,0 +1,20 @@
+Origin: LegacyAirPlay 2
+Label: LegacyAirPlay 2
+Suite: stable
+Codename: ios6
+Architectures: iphoneos-arm
+Components: main
+Description: Experimental diagnostic sender
+Date: Wed, 02 Dec 2026 11:19:49 UTC
+MD5Sum:
+ 195b90619c68b4c868a55ba878fd04dd 709 Packages
+ d7809b034a160ba0d589374cac5d0da8 470 Packages.gz
+ cd8740f8503876c42b7a6cf62a387159 537 Packages.bz2
+SHA1:
+ 6ae81ec3b571670ddfa037a257d24b60d4048b68 709 Packages
+ b4264c0f80667bcedd63449a3a3b387de12f4494 470 Packages.gz
+ a27feb3e9822a19d4f3bb275bcad4f88efd4b915 537 Packages.bz2
+SHA256:
+ 25889b3d812ed1fd3a2fa232e306d9aa7078d7066bb0ae7e84bc4129aedbc668 709 Packages
+ 200f8e850d9fbc6bf0d6ec0ba7e8976162f566ea25a2bea1930a134753d26634 470 Packages.gz
+ 470fbe428db54936d19d2b47c2562e4c8aab7af8185d2bc652235c5b3deff831 537 Packages.bz2
