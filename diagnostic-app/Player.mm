@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: Apache-2.0
+#import "Player.h"
+#import "Discovery.h"
+#import <AudioToolbox/AudioToolbox.h>
+#import <Security/Security.h>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include "raop_loop.h"
+#include "raop_sender.h"
+#include "ring_buffer.h"
+
+using namespace fxchain;
+using namespace std::chrono;
+
+static const unsigned SampleRate = 44100;
+static NSString *const CredentialsService = @"com.alpinia.legacyairplay2.pairing";
+
+static NSMutableDictionary *KeyQuery(NSString *service, NSString *account) {
+    NSMutableDictionary *query = [@{(__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: service} mutableCopy];
+    if (account) query[(__bridge id)kSecAttrAccount] = account;
+    return query;
+}
+
+static NSData *ReadKey(NSString *service, NSString *account) {
+    NSMutableDictionary *query = KeyQuery(service, account);
+    query[(__bridge id)kSecReturnData] = @YES;
+    CFTypeRef result = NULL;
+    return SecItemCopyMatching((__bridge CFDictionaryRef)query, &result) == errSecSuccess
+        ? (__bridge_transfer NSData *)result : nil;
+}
+
+static BOOL SaveKey(NSString *service, NSString *account, NSData *data) {
+    if (!data) return NO;
+    NSMutableDictionary *query = KeyQuery(service, account);
+    NSDictionary *newValue = @{(__bridge id)kSecValueData: data};
+    OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query, (__bridge CFDictionaryRef)newValue);
+    if (status == errSecItemNotFound) {
+        [query addEntriesFromDictionary:newValue];
+        query[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly;
+        status = SecItemAdd((__bridge CFDictionaryRef)query, NULL);
+    }
+    return status == errSecSuccess;
+}
+
+static NSString *SenderID() {
+    NSString *service = @"com.alpinia.legacyairplay2.identity";
+    NSData *stored = ReadKey(service, @"sender");
+    if (stored.length == 6) {
+        const unsigned char *b = (const unsigned char *)stored.bytes;
+        return [NSString stringWithFormat:@"%02X:%02X:%02X:%02X:%02X:%02X",
+                b[0], b[1], b[2], b[3], b[4], b[5]];
+    }
+    unsigned char b[6];
+    if (SecRandomCopyBytes(kSecRandomDefault, sizeof(b), b) != 0) return nil;
+    b[0] = (b[0] & 0xfc) | 2;
+    SaveKey(service, @"sender", [NSData dataWithBytes:b length:sizeof(b)]);
+    return [NSString stringWithFormat:@"%02X:%02X:%02X:%02X:%02X:%02X",
+            b[0], b[1], b[2], b[3], b[4], b[5]];
+}
+
+class PcmSource {
+public:
+    ~PcmSource() { if (file) ExtAudioFileDispose(file); }
+    bool open(NSURL *url) {
+        if (!url) return true;
+        if (!url.isFileURL || ExtAudioFileOpenURL((__bridge CFURLRef)url, &file)) return false;
+        AudioStreamBasicDescription pcm = {};
+        pcm.mSampleRate = SampleRate;
+        pcm.mFormatID = kAudioFormatLinearPCM;
+        pcm.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+        pcm.mChannelsPerFrame = 2;
+        pcm.mBitsPerChannel = 16;
+        pcm.mFramesPerPacket = 1;
+        pcm.mBytesPerPacket = pcm.mBytesPerFrame = 4;
+        return ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, sizeof(pcm), &pcm) == noErr;
+    }
+
+    OSStatus read(std::array<int16_t, 2048>& buffer, UInt32& count) {
+        count = buffer.size() / 2;
+        if (file) {
+            AudioBufferList io = {1, {{2, count * 4, buffer.data()}}};
+            return ExtAudioFileRead(file, &count, &io);
+        }
+        count = std::min(count, SampleRate * 5 - toneFrame);
+        for (UInt32 i = 0; i < count; ++i, ++toneFrame) {
+            const double t = double(toneFrame) / SampleRate;
+            const double position = t - std::floor(t * 2) / 2;
+            const double envelope = std::max(0.0, 1 - std::abs(position - 0.18) / 0.15);
+            const int frequency = unsigned(t) % 2 ? 660 : 550;
+            const int16_t sample = int16_t(2400 * envelope * std::sin(2 * M_PI * frequency * t));
+            buffer[i * 2] = buffer[i * 2 + 1] = sample;
+        }
+        return noErr;
+    }
+private:
+    ExtAudioFileRef file = nullptr;
+    UInt32 toneFrame = 0;
+};
+
+@implementation LAPlayer {
+    dispatch_queue_t _worker;
+    std::atomic<bool> _cancel;
+    NSString *_pin;
+}
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _worker = dispatch_queue_create("com.alpinia.legacyairplay2.player", DISPATCH_QUEUE_SERIAL);
+        _cancel.store(false);
+    }
+    return self;
+}
+
+- (void)postStatus:(NSString *)status {
+    dispatch_async(dispatch_get_main_queue(), ^{ if (self.statusChanged) self.statusChanged(status); });
+}
+
+- (void)play:(NSURL *)file onReceiver:(LAReceiver *)receiver {
+    if (_running || !receiver || receiver.availability) return;
+    @synchronized (self) { _pin = nil; }
+    _cancel.store(false);
+    _running = YES;
+    [self postStatus:[NSString stringWithFormat:@"Connexion à %@…", receiver.name]];
+    dispatch_async(_worker, ^{
+        @autoreleasepool {
+            NSString *result;
+            try {
+                result = [self runFile:file receiver:receiver];
+            } catch (const std::exception&) {
+                result = @"Erreur du moteur audio.";
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self->_running = NO;
+                if (self.finished) self.finished(result);
+            });
+        }
+    });
+}
+
+- (NSString *)runFile:(NSURL *)file receiver:(LAReceiver *)receiver {
+    if (_cancel.load()) return @"Lecture arrêtée.";
+    PcmSource source;
+    if (!source.open(file)) return @"Le fichier audio est illisible ou protégé.";
+    NSString *identity = SenderID();
+    if (!identity) return @"Impossible d’initialiser la source aléatoire.";
+    NSData *stored = ReadKey(CredentialsService, receiver.key);
+    const auto credentials = stored.length
+        ? std::string((const char *)stored.bytes, stored.length) : std::string();
+
+    bool streaming = false;
+    bool closed = false;
+    bool saved = true;
+    NSString *error = nil;
+    RaopLoop loop;
+    RingBuffer<int16_t> ring(16384);
+    RaopEvents events;
+    events.launched = [&](bool ready, const std::string& reason) {
+        streaming = ready;
+        if (ready) [self postStatus:[NSString stringWithFormat:@"Envoi AirPlay 2 vers %@…", receiver.name]];
+        else error = [NSString stringWithUTF8String:reason.c_str()] ?: @"Connexion refusée.";
+    };
+    events.closed = [&] { closed = true; };
+    events.pinRequired = [&](const std::string&) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!self->_cancel.load() && self.pinRequired) self.pinRequired(receiver.name);
+        });
+    };
+    events.credentialsObtained = [&](const std::string&, const std::string& json) {
+        saved = SaveKey(CredentialsService, receiver.key, [NSData dataWithBytes:json.data() length:json.size()]);
+    };
+
+    RaopSender sender(loop, std::move(events));
+    sender.attachRing(&ring);
+    sender.setInputFormat(SampleRate);
+    sender.setStrictReceiverAuth(true);
+    sender.setAuth(receiver.pin ? RaopDeviceInfo::Auth::HapPin : RaopDeviceInfo::Auth::HapTransient,
+                   true, receiver.key.UTF8String, credentials, {});
+    sender.setIdentity({"LegacyAirPlay 2", identity.UTF8String, "iPhone4,1"});
+    sender.start(receiver.address.UTF8String, uint16_t(receiver.port), receiver.name.UTF8String);
+
+    std::array<int16_t, 2048> buffer;
+    uint64_t frames = 0;
+    bool eof = false;
+    const auto never = RaopSender::Clock::time_point::max();
+    auto drainUntil = never;
+    while (!_cancel.load() && !closed && sender.active()) {
+        @autoreleasepool {
+            if (sender.waitingForPin()) {
+                NSString *entered;
+                @synchronized (self) { entered = _pin; _pin = nil; }
+                if (entered) sender.submitPin(entered.UTF8String);
+            }
+            if (!eof && ring.availableWrite() >= buffer.size()) {
+                UInt32 count = 0;
+                if (source.read(buffer, count) != noErr) {
+                    error = @"Décodage interrompu. Vérifiez le format du fichier.";
+                    break;
+                }
+                eof = count == 0;
+                if (!eof) {
+                    ring.tryPush(std::span<const int16_t>(buffer.data(), size_t(count) * 2));
+                    frames += count;
+                }
+            }
+            if (eof && streaming && ring.availableRead() == 0 && drainUntil == never)
+                drainUntil = RaopSender::Clock::now() + milliseconds(2500);
+            if (RaopSender::Clock::now() >= drainUntil) break;
+            loop.pump(sender, milliseconds(15));
+        }
+    }
+    sender.stop();
+    if (_cancel.load()) return @"Lecture arrêtée.";
+    if (error) return error;
+    if (closed || !streaming) return @"La connexion audio a été interrompue.";
+    return [NSString stringWithFormat:@"Envoi terminé · %.1f s de PCM décodé%@", frames / (double)SampleRate,
+            saved ? @"" : @" · Association non mémorisée"];
+}
+
+- (void)submitPIN:(NSString *)pin {
+    @synchronized (self) { _pin = [pin copy]; }
+}
+
+- (void)stop { _cancel.store(true); }
+
+- (BOOL)forgetReceivers {
+    if (_running) return NO;
+    OSStatus status = SecItemDelete((__bridge CFDictionaryRef)KeyQuery(CredentialsService, nil));
+    return status == errSecSuccess || status == errSecItemNotFound;
+}
+@end

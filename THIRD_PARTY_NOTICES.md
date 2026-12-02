@@ -1,0 +1,5 @@
+# Composants tiers
+
+- [airplay2-sender-cpp](https://github.com/akustikrausch/airplay2-sender-cpp/tree/e16f8f757b34c19888f47bb9f14673d3ea96fa3b), Andreas Wendorf, Apache-2.0. Le code de protocole, l’hôte POSIX, le navigateur mDNS, le client de démonstration et les tests sont vendored dans `vendor/airplay2-sender-cpp`. Adaptations locales dans les fichiers CMake, journalisation, tampon circulaire ARMv7 et client de démonstration. Les avis et conditions d’origine sont conservés dans ce répertoire.
+- [Mbed TLS 3.6.8](https://github.com/Mbed-TLS/mbedtls/tree/82e69999f91126589a28b70dd75b69fbcabe2711), Apache-2.0 OR GPL-2.0-or-later, option Apache-2.0 utilisée. Le commit et ses sous-modules sont récupérés par `scripts/fetch-deps.sh`. Le paquet embarque le code cryptographique compilé avec `core/mbedtls_config.h`.
+- [orlp/ed25519](https://github.com/orlp/ed25519), licence zlib. Copie épinglée par le commit d’airplay2-sender-cpp, y compris son extension X25519. Consultez `vendor/airplay2-sender-cpp/third_party/ed25519/SOURCE.md` et la licence associée.

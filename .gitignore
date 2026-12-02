@@ -1,0 +1,16 @@
+/.toolchain/
+/build/
+/.theos/
+/packages/
+/.signing/
+.DS_Store
+*.mobileprovision
+*.p12
+*.pem
+*.key
+*.ipsw
+*.dmg
+*.sdk/
+*.env
+*.log
+airplay_creds_*.json

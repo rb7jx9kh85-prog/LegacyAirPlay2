@@ -1,0 +1,16 @@
+name: Portable sender
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sender:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test the portable sender
+        run: make test
