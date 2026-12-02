@@ -17,6 +17,7 @@ chmod 755 "$stage" "$stage/DEBIAN"
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
 chmod 755 "$stage/Applications/LegacyAirPlay2.app/LegacyAirPlay2"
+install -m 755 packaging/postinst packaging/postrm "$stage/DEBIAN/"
 (
     cd "$stage"
     find Applications usr -type f | LC_ALL=C sort | while IFS= read -r path; do

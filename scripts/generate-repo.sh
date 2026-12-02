@@ -29,7 +29,7 @@ cp "$package" "$site/debs/$filename"
     gzip -n -c Packages > Packages.gz
     bzip2 -c Packages > Packages.bz2
     {
-        printf 'Origin: LegacyAirPlay 2\nLabel: LegacyAirPlay 2\nSuite: stable\nCodename: ios6\n'
+        printf 'Origin: LegacyAirPlay 2\nLabel: LegacyAirPlay 2\nSuite: experimental\nCodename: ios6\n'
         printf 'Architectures: iphoneos-arm\nComponents: main\nDescription: Experimental diagnostic sender\n'
         printf 'Date: %s\n' "$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S UTC')"
         for algo in MD5Sum SHA1 SHA256; do
