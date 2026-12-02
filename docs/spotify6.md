@@ -21,3 +21,5 @@ La reprise après interruption, le passage d’un morceau à l’autre et les co
 Les deux thèmes de l’écran de lecture proposent le curseur de volume iOS. Quand Spotify6 AirPlay envoie un morceau à une enceinte, le volume média du téléphone pilote aussi le volume AirPlay de l’enceinte. La session démarre au niveau média déjà choisi sur l’iPhone.
 
 Sous iOS 6, appuyez deux fois sur Home pendant la lecture, puis faites deux glissements vers la droite sur la barre du multitâche pour afficher le curseur. Le lecteur et ce curseur partagent le même volume. [Guide de l’iPhone sous iOS 6](https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=60)
+
+Sur l’iPhone 4S sous iOS 6.1.3, l’utilisateur a confirmé que la compilation 1.2.5 modifiait le volume de la Sonos One depuis les deux curseurs pendant la lecture d’un morceau. Les journaux USB confirmaient l’envoi des changements de niveau au cours de la session.
