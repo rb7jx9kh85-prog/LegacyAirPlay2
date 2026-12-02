@@ -1,9 +1,10 @@
 # Changelog
 
-## 0.1.0-alpha.3 · en préparation
+## 0.1.0-alpha.3
 
 - Adapte la liaison des symboles C++ lorsque le SDK iPhoneOS 9.3 sert à cibler iOS 6.
 - Journalise localement le lancement et l’état du test de tonalité, sans identifiant d’enceinte ni données d’association.
+- Démarrage et signal audible validés sur iPhone 4S sous iOS 6.1.3, avec une Sonos One.
 
 ## 0.1.0-alpha.2
 
