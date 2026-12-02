@@ -8,6 +8,7 @@ Application de diagnostic AirPlay 2 expérimentale pour iPhone 4S jailbreaké. E
 - [Résultats matériels](docs/compatibility.md)
 - [Revue des sources et choix du protocole](docs/protocol.md)
 - [Architecture](docs/architecture.md) et [tests](docs/testing.md)
+- [Audit de l’environnement](docs/audit.md)
 
 L’alpha est une application UIKit autonome. L’intégration à Musique, aux contrôles multimédias et au sélecteur AirPlay système reste à développer.
 

@@ -7,3 +7,5 @@ Dans Cydia, ajoutez la source HTTPS dans **Sources → Modifier → Ajouter**. R
 Une installation par IPA de développement et l’installation système par .deb utilisent le même identifiant d’app. Désinstallez d’abord l’IPA d’essai si elle est déjà présente. L’app de diagnostic peut ensuite être ouverte depuis l’écran d’accueil. Sélectionnez votre enceinte et lancez le test. Pour un fichier local non protégé, passez par le partage de fichiers USB avant d’actualiser la liste dans l’application.
 
 Pour retirer l’app, effacez éventuellement les associations locales dans l’app, puis utilisez **Modifier → Supprimer** dans Cydia, ou `dpkg -r com.alpinia.legacyairplay2`. Une IPA installée par USB se retire depuis l’écran d’accueil, ou via le service d’installation USB sur l’appareil cible identifié.
+
+La chaîne HTTPS observée sur GitHub Pages remonte à ISRG Root X1. Sur une installation d’iOS 6 avec les seules racines d’origine, utilisez le paquet et le SHA-256 depuis le Mac si Cydia rejette la chaîne. La clé d’archive RSA publiée porte l’empreinte `71418C855A6FCCB80BE500494AF169EF4568192B`. La signature OpenPGP protège les index et les empreintes des paquets.

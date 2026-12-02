@@ -10,7 +10,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(AIRPLAY_BUILD_EXAMPLE "build the airplay_send cli demo"            ON)
 option(AIRPLAY_BUILD_TESTS   "build + register the test suite (ctest)"    ON)
-option(AIRPLAY_BUILD_QT_HOST "build the optional Qt6 host (RaopQtHost)"   OFF)
 option(AIRPLAY_SANITIZE      "build with address + undefined sanitizers"  OFF)
 
 
@@ -79,16 +78,6 @@ target_compile_features(raop_sender PUBLIC cxx_std_20)
 airplay_warnings(raop_sender)
 if(WIN32)
     target_link_libraries(raop_sender PUBLIC ws2_32)
-endif()
-
-# --- optional Qt host (OFF by default, never needed for the standalone build) ---
-# an app that already runs a Qt event loop (FXChainPlayer) hands the sender a
-# RaopQtHost instead of a RaopLoop and keeps its own loop.
-if(AIRPLAY_BUILD_QT_HOST)
-    find_package(Qt6 REQUIRED COMPONENTS Core Network)
-    add_library(raop_sender_qt STATIC src/raop_qt_host.cpp)
-    target_link_libraries(raop_sender_qt PUBLIC raop_sender Qt6::Core Qt6::Network)
-    airplay_warnings(raop_sender_qt)
 endif()
 
 # --- airplay_send: the cli demo ---

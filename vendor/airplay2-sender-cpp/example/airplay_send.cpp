@@ -46,6 +46,9 @@
 #include <string>
 #include <thread>
 #include <vector>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 using namespace fxchain;
 
@@ -61,10 +64,25 @@ std::string readFile(const std::string& path) {
 }
 
 bool writeFile(const std::string& path, const std::string& data) {
-    std::ofstream f(path, std::ios::binary | std::ios::trunc);
-    if (!f) return false;
-    f << data;
-    return bool(f);
+#ifdef _WIN32
+    // Persistent CLI pairing is only supported on POSIX.
+    return false;
+#else
+    std::string temporary = path + ".tmp.XXXXXX";
+    const int fd = mkstemp(temporary.data());
+    if (fd < 0) return false;
+    FILE* file = fdopen(fd, "wb");
+    bool written = false;
+    if (file) {
+        written = fwrite(data.data(), 1, data.size(), file) == data.size();
+        written = fclose(file) == 0 && written;
+    } else {
+        close(fd);
+    }
+    if (written && std::rename(temporary.c_str(), path.c_str()) == 0) return true;
+    unlink(temporary.c_str());
+    return false;
+#endif
 }
 
 std::string lower(std::string s) {
@@ -182,7 +200,7 @@ int main(int argc, char** argv) {
     std::string target, wav, name = "airplay-send", credsPath;
     uint16_t port = 0;
     double volume = -1.0;
-    bool strict = false, quiet = false, list = false, modeGiven = false;
+    bool quiet = false, list = false, modeGiven = false;
     int browseMs = 2000;
     auto auth = RaopDeviceInfo::Auth::HapPin;
     bool airplay2 = true;
@@ -202,7 +220,7 @@ int main(int argc, char** argv) {
         else if (a == "--volume") volume = std::atof(next("--volume"));
         else if (a == "--creds")  credsPath = next("--creds");
         else if (a == "--browse-ms") browseMs = std::atoi(next("--browse-ms"));
-        else if (a == "--strict") strict = true;
+        else if (a == "--strict") continue; // retained for existing invocations
         else if (a == "--quiet")  quiet = true;
         else if (a == "--help" || a == "-h") { usage(); return 0; }
         else if (!a.empty() && a[0] == '-') { std::fprintf(stderr, "unknown option %s\n", a.c_str()); usage(); return 2; }
@@ -338,7 +356,7 @@ int main(int argc, char** argv) {
     sender.setInputFormat(rate);
     sender.attachRing(&ring);
     if (volume >= 0.0 && volume <= 100.0) sender.setVolume(volume);
-    sender.setStrictReceiverAuth(strict);
+    sender.setStrictReceiverAuth(true);
     RaopIdentity identity;
     identity.name = "airplay-send";
     sender.setIdentity(identity);

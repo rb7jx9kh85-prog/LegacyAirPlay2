@@ -1,0 +1,7 @@
+# Audit de l’environnement
+
+- Mac Apple Silicon arm64. Le système sélectionne les Command Line Tools. Apple Clang 17 et le linker arm64 `ld-classic` 955.13 acceptent ARMv7. `make`, Git, GitHub CLI, Homebrew, libimobiledevice, iproxy, ldid, dpkg-deb, GNU Make, GnuPG et le Legacy iOS Kit étaient présents. CMake a été installé pour le moteur portable.
+- Theos était présent dans un autre projet local. La chaîne de diagnostic utilise directement clang et ld-classic et produit un paquet gzip avec dpkg-deb. L’URL officielle de téléchargement de Xcode 4.6.3 redirige vers une page d’autorisation. Pour cette compilation, des stubs iPhoneOS 9.3 déjà disponibles localement ont été utilisés avec une cible iOS 6.0.
+- L’iPhone vérifié via USB est un iPhone4,1 sous iOS 6.1.3 (10B329). Cydia figure dans l’inventaire. Le port SSH répond via USB, puis exige une authentification. L’accès root, les versions de Substrate, PreferenceLoader et Safe Mode restent à confirmer. AFC2 indisponible. Le service d’installation USB est accessible. Le service de débogage exige une image développeur correspondante.
+- Découverte d’annonces Sonos One, Era et Five sur le réseau. Seule la Sonos One a été utilisée pour l’essai de transmission.
+- Le dépôt Pages sert une chaîne Let’s Encrypt se rattachant à ISRG Root X1, absente du magasin d’usine décrit pour iOS 6. Le transport HTTPS avec TLS 1.2 et l’archive signée ont été vérifiés depuis le Mac. La réussite depuis Cydia dépend de sa pile et de son magasin de confiance. Voir la [liste d’Apple](https://support.apple.com/en-ae/103612).
