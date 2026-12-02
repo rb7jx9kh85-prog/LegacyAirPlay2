@@ -20,3 +20,20 @@ if nm -u "$binary" | rg '(_clock_gettime|_getentropy|_arc4random_buf|bad_functio
     echo 'Known-unavailable or unaudited import' >&2
     exit 1
 fi
+
+# Keep ordinary two-level bindings. Only the verified legacy C++ imports
+# may use a global lookup when compiling with the iOS 9.3 text SDK.
+imports=$(nm -um "$binary")
+allowed=core/ios6-abi-lookup.txt
+unexpected=$(printf '%s\n' "$imports" | awk '/\(dynamically looked up\)/ {print $3}' |
+    LC_ALL=C sort -u | LC_ALL=C comm -23 - <(LC_ALL=C sort -u "$allowed"))
+if [[ -n "$unexpected" ]]; then
+    printf 'Unexpected dynamic lookup: %s\n' "$unexpected" >&2
+    exit 1
+fi
+wrong_abi=$(printf '%s\n' "$imports" | awk '/\(from libc\+\+abi\)/ {print $3}' |
+    LC_ALL=C sort -u | LC_ALL=C comm -12 - <(LC_ALL=C sort -u "$allowed"))
+if [[ -n "$wrong_abi" ]]; then
+    printf 'Incompatible direct libc++abi binding: %s\n' "$wrong_abi" >&2
+    exit 1
+fi

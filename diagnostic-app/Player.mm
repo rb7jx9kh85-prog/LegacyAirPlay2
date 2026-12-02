@@ -158,8 +158,12 @@ private:
     RaopEvents events;
     events.launched = [&](bool ready, const std::string& reason) {
         streaming = ready;
-        if (ready) [self postStatus:[NSString stringWithFormat:@"Envoi AirPlay 2 vers %@…", receiver.name]];
-        else error = [NSString stringWithUTF8String:reason.c_str()] ?: @"Connexion refusée.";
+        if (ready) {
+            if (!file) NSLog(@"[LegacyAirPlay2] AirPlay 2 tone session established");
+            [self postStatus:[NSString stringWithFormat:@"Envoi AirPlay 2 vers %@…", receiver.name]];
+        } else {
+            error = [NSString stringWithUTF8String:reason.c_str()] ?: @"Connexion refusée.";
+        }
     };
     events.closed = [&] { closed = true; };
     events.pinRequired = [&](const std::string&) {
@@ -214,6 +218,7 @@ private:
     if (_cancel.load()) return @"Lecture arrêtée.";
     if (error) return error;
     if (closed || !streaming) return @"La connexion audio a été interrompue.";
+    if (!file) NSLog(@"[LegacyAirPlay2] AirPlay 2 tone sent");
     return [NSString stringWithFormat:@"Envoi terminé · %.1f s de PCM décodé%@", frames / (double)SampleRate,
             saved ? @"" : @" · Association non mémorisée"];
 }

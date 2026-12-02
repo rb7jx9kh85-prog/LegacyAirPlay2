@@ -11,22 +11,14 @@ target=armv7-apple-ios6.0
 app="build/LegacyAirPlay2.app"
 mkdir -p "$app" build/ios-objects
 scripts/cross-libraries.sh
-link_paths=()
-# Some text-stub SDKs omit the public memory routines from libSystem's
-# armv7 export list. Keep the original install name and re-exports.
-if [[ -f "$IOS_SDK/usr/lib/libSystem.B.tbd" ]]; then
-    mkdir -p build/ios-stubs
-    python3 - "$IOS_SDK/usr/lib/libSystem.B.tbd" build/ios-stubs/libSystem.tbd <<'PYTHON'
-import pathlib
-import sys
-source = pathlib.Path(sys.argv[1]).read_text()
-marker = "symbols:            [ "
-symbols = "_memchr, _memcmp, _memcpy, _memmove, _memset, "
-if marker not in source:
-    raise SystemExit("Unsupported libSystem text-stub layout")
-pathlib.Path(sys.argv[2]).write_text(source.replace(marker, marker + symbols, 1))
-PYTHON
-    link_paths=(-L "$PWD/build/ios-stubs")
+link_options=()
+if [[ "$sdk_version" == 9.3 && -f "$IOS_SDK/usr/lib/libSystem.B.tbd" ]]; then
+    abi_symbols=core/ios6-abi-lookup.txt
+    python3 scripts/prepare-ios-stubs.py "$IOS_SDK" build/ios-stubs "$abi_symbols"
+    link_options=(-L "$PWD/build/ios-stubs")
+    while IFS= read -r symbol; do
+        link_options+=(-U "$symbol")
+    done < "$abi_symbols"
 fi
 
 flags=(-target "$target" -isysroot "$IOS_SDK" -fobjc-arc -Oz -fvisibility=hidden -Wall -Wextra
@@ -43,7 +35,7 @@ for source in diagnostic-app/*.m diagnostic-app/*.mm; do
 done
 "$classic" -arch armv7 -ios_version_min 6.0 -sdk_version "$sdk_version" -syslibroot "$IOS_SDK" \
     -framework UIKit -framework Foundation -framework CoreFoundation -framework AudioToolbox -framework Security \
-    "${link_paths[@]}" -lobjc -lSystem -lc++ -lc++abi -dead_strip -o "$app/LegacyAirPlay2" "${objects[@]}" \
+    "${link_options[@]}" -lobjc -lSystem -lc++ -lc++abi -dead_strip -o "$app/LegacyAirPlay2" "${objects[@]}" \
     build/armv7/libraop_sender.a build/armv7/libairplay_crypto.a build/armv7/libed25519.a \
     build/armv7/mbedtls/library/libmbedcrypto.a
 cp diagnostic-app/Info.plist "$app/Info.plist"

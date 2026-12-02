@@ -249,6 +249,7 @@
     UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:diagnostic];
     self.window.rootViewController = navigation;
     [self.window makeKeyAndVisible];
+    NSLog(@"[LegacyAirPlay2] Diagnostic UI started");
     return YES;
 }
 @end

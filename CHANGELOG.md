@@ -1,9 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.3 · en préparation
+
+- Adapte la liaison des symboles C++ lorsque le SDK iPhoneOS 9.3 sert à cibler iOS 6.
+- Journalise localement le lancement et l’état du test de tonalité, sans identifiant d’enceinte ni données d’association.
+
 ## 0.1.0-alpha.2
 
-- Corrige la fermeture au démarrage sous iOS 6.1.3 en résolvant les classes Bonjour au lancement.
-- Signal de test audible sur une Sonos One depuis l’iPhone 4S de validation. La source GitHub Pages faisait apparaître le paquet dans Cydia sur ce téléphone.
+- Corrige l’import des classes Bonjour. Le chargement échoue ensuite sur un import de libc++abi sous iOS 6.1.3.
+- La source GitHub Pages faisait apparaître le paquet dans Cydia sur le 4S de test.
 
 ## 0.1.0-alpha.1
 
