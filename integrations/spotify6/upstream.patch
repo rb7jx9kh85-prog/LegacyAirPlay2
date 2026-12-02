@@ -8,11 +8,14 @@ index c9dfd2c..9236a8a 100644
 +    if (LAOfferOutputPCM(out, (size_t)got, (unsigned)gCh, gSampleRate))
 +        memset(out, 0, buf->mAudioDataByteSize);
 diff --git a/music/UI/MMPlayerController.m b/music/UI/MMPlayerController.m
-index cc2e3ef..f47e02d 100644
+index cc2e3ef..089b644 100644
 --- a/music/UI/MMPlayerController.m
 +++ b/music/UI/MMPlayerController.m
 @@ -1,0 +2 @@
 +#import "LASpotifyRoutes.h"
+@@ -43 +44 @@ - (void)loadView {
+-    if([SpotTheme ios6]) self.view.backgroundColor=[UIColor blackColor];   // iOS 6: schwarz wie die Musik-App
++    if([SpotTheme ios6]) self.view.backgroundColor=[UIColor colorWithRed:0.08 green:0.10 blue:0.07 alpha:1];   // iOS 6: schwarz wie die Musik-App
 @@ -88,3 +89,3 @@ - (void)buildUI {
 -    CGFloat devY   = H-28;      // "Verfügbare Geräte"
 -    CGFloat ctrlCy = H-64;      // Steuerungs-Mitte (Play-Button-Top = ctrlCy-19, unten bleiben ~19 pt)
@@ -27,16 +30,109 @@ index cc2e3ef..f47e02d 100644
 +    [_col addSubview:volumeView];
 +    [_col addSubview:LASpotifyRouteButton(self, @selector(openAirPlayRoutes),
 +        CGRectMake(W-74, devY, 68, 44), [SpotTheme ink])];
+@@ -186 +191 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
+-    _col.backgroundColor=[UIColor blackColor];
++    _col.backgroundColor=[UIColor colorWithRed:0.08 green:0.10 blue:0.07 alpha:1];
 @@ -188 +193 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
 -    CGFloat ctrlMin=hud?0:96, side=MIN(W,H-44-ctrlMin), coverX=(W-side)/2, coverY=44, barY=coverY+side, barH=H-barY;
 +    CGFloat ctrlMin=hud?0:112, side=MIN(W,H-44-ctrlMin), coverX=(W-side)/2, coverY=44, barY=coverY+side, barH=H-barY;
 @@ -192 +197 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
 -    CGFloat BW=W, barX=0; if(hud){ barH=100; BW=MIN(W-48,520); barX=floor((W-BW)/2);
 +    CGFloat BW=W, barX=0; if(hud){ barH=112; BW=MIN(W-48,520); barX=floor((W-BW)/2);
+@@ -263 +268 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
+-        CGFloat ac[]={0.24,0.24,0.25,1, 0.11,0.11,0.12,1, 0.03,0.03,0.03,1, 0,0,0,1}, al[]={0,0.45,0.45,1}; grad(CGRectMake(0,0,1,barH),ac,al,4);   // Glanzkante wie die Kopfleiste
++        CGFloat ac[]={0.29,0.33,0.25,1, 0.17,0.20,0.15,1, 0.09,0.11,0.07,1, 0.05,0.06,0.04,1}, al[]={0,0.45,0.45,1}; grad(CGRectMake(0,0,1,barH),ac,al,4);   // Glanzkante wie die Kopfleiste
 @@ -284 +289,3 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
 -    if(vol){ MPVolumeView*vv=[[MPVolumeView alloc] initWithFrame:CGRectMake(24,volY,BW-48,23)]; vv.showsRouteButton=NO; [alu addSubview:vv];
 +    if(vol){ MPVolumeView*vv=[[MPVolumeView alloc] initWithFrame:CGRectMake(24,volY,BW-108,23)]; vv.showsRouteButton=NO; [alu addSubview:vv];
 +        [_col addSubview:LASpotifyRouteButton(self, @selector(openAirPlayRoutes),
-+            CGRectMake(barX+BW-74, barY+barH-44, 68, 44), [UIColor whiteColor])];
++            CGRectMake(barX+BW-74, barY+barH-44, 68, 44), [UIColor colorWithRed:0.87 green:0.94 blue:0.67 alpha:1])];
+@@ -287 +294 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
+-            CGContextRef vc=UIGraphicsGetCurrentContext(); CGContextSaveGState(vc); [rr addClip]; CGFloat vgc[]={0.45,0.85,0.50,1, 0.12,0.58,0.22,1}, vgl[]={0,1}; grad(CGRectMake(0,0,11,9),vgc,vgl,2);
++            CGContextRef vc=UIGraphicsGetCurrentContext(); CGContextSaveGState(vc); [rr addClip]; CGFloat vgc[]={0.76,0.86,0.45,1, 0.42,0.63,0.20,1}, vgl[]={0,1}; grad(CGRectMake(0,0,11,9),vgc,vgl,2);
 @@ -293,0 +301 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
 +- (void)openAirPlayRoutes { LAPresentSpotifyRoutes(self); }
+diff --git a/music/UI/MMRootController.m b/music/UI/MMRootController.m
+index e4bfaf8..1dc9a33 100644
+--- a/music/UI/MMRootController.m
++++ b/music/UI/MMRootController.m
+@@ -303 +303 @@ - (void)loadView {
+-            [it setTitleTextAttributes:txt([UIColor whiteColor]) forState:UIControlStateSelected];
++            [it setTitleTextAttributes:txt([UIColor colorWithRed:0.90 green:0.95 blue:0.70 alpha:1]) forState:UIControlStateSelected];
+@@ -317 +317 @@ - (void)loadView {
+-    [self selectTab:0];
++    [self selectTab:[SpotTheme ios6] && !MMIsPad() ? 3 : 0];
+diff --git a/music/UI/MMSettingsController.m b/music/UI/MMSettingsController.m
+index fbb4c7f..8a5a48c 100644
+--- a/music/UI/MMSettingsController.m
++++ b/music/UI/MMSettingsController.m
+@@ -56 +56 @@ - (void)build {
+-        @"rows":@[@{@"kind":@"link",@"title":L(@"Skin"),@"key":@"skin",@"detail":[SpotTheme ios6]?@"Classic iOS":@"Spotify"}]},
++        @"rows":@[@{@"kind":@"link",@"title":L(@"Skin"),@"key":@"skin",@"detail":[SpotTheme ios6]?@"Retro 2009":@"Spotify"}]},
+@@ -207 +207 @@ - (void)run:(NSString *)key {
+-                options:@[@"Spotify",@"Classic iOS"] done:^(NSInteger i){
++                options:@[@"Spotify",@"Retro 2009"] done:^(NSInteger i){
+diff --git a/music/UI/SpotTheme.h b/music/UI/SpotTheme.h
+index 86ae142..79e3568 100644
+--- a/music/UI/SpotTheme.h
++++ b/music/UI/SpotTheme.h
+@@ -4 +4 @@
+-// Skins: "spotify" (dunkel, Standard) oder "ios6" (heller iOS-6-Look). Wird beim Start gelesen; Wechsel gilt nach Neustart der App.
++// Skins: "ios6" for the retro theme, "spotify" for the dark theme.
+diff --git a/music/UI/SpotTheme.m b/music/UI/SpotTheme.m
+index 1a51b30..5cc3402 100644
+--- a/music/UI/SpotTheme.m
++++ b/music/UI/SpotTheme.m
+@@ -41 +41,9 @@ @implementation SpotTheme
+-+ (void)initialize { if(self==[SpotTheme class]) [self applySkin]; }
+++ (void)initialize {
++    if (self != [SpotTheme class]) return;
++    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
++    if (![defaults boolForKey:@"laRetroThemeInstalled"]) {
++        [defaults setObject:@"ios6" forKey:@"skin"];
++        [defaults setBool:YES forKey:@"laRetroThemeInstalled"];
++    }
++    [self applySkin];
++}
+@@ -48 +56 @@ + (void)applySkin {
+-+ (NSString *)skin { NSString*s=[[NSUserDefaults standardUserDefaults] stringForKey:@"skin"]; return s.length?s:@"spotify"; }
+++ (NSString *)skin { NSString*s=[[NSUserDefaults standardUserDefaults] stringForKey:@"skin"]; return s.length?s:@"ios6"; }
+@@ -52 +60 @@ + (BOOL)ios6 { return gIOS6; }
+-+ (UIColor *)bg    { return gIOS6?[UIColor whiteColor]:rgb(18,18,18); }
+++ (UIColor *)bg    { return gIOS6?rgb(246,247,241):rgb(18,18,18); }
+@@ -54,2 +62,2 @@ + (UIColor *)bar   { return gIOS6?rgb(20,20,20):rgb(24,24,24); }
+-+ (UIColor *)card  { return gIOS6?[UIColor whiteColor]:rgb(40,40,40); }
+-+ (UIColor *)green { return gIOS6?rgb(30,150,64):rgb(29,185,84); }
+++ (UIColor *)card  { return gIOS6?rgb(251,252,247):rgb(40,40,40); }
+++ (UIColor *)green { return gIOS6?rgb(78,119,28):rgb(29,185,84); }
+@@ -62 +70 @@ + (UIColor *)headerInk { return gIOS6?[UIColor whiteColor]:[self ink]; }
+-+ (UIColor *)barTint { return rgb(56,100,68); }   // gedecktes Waldgrün: iOS hellt die Leisten mit Glanz noch auf
+++ (UIColor *)barTint { return rgb(55,65,45); }   // Satin olive finish for the retro navigation bar.
+@@ -64 +72 @@ + (UIColor *)barTint { return rgb(56,100,68); }   // gedecktes Waldgrün: iOS he
+-// (7 px: 5 x RGB 197,204,212 und 2 x 203,210,216, wie das Original)
++// Seven-point pinstripe drawn in warm grey for the retro theme.
+@@ -69 +77 @@ + (UIColor *)pageBackground {
+-    [rgb(197,204,212) setFill]; UIRectFill(CGRectMake(0,0,5,1)); [rgb(203,210,216) setFill]; UIRectFill(CGRectMake(5,0,2,1));
++    [rgb(214,219,207) setFill]; UIRectFill(CGRectMake(0,0,5,1)); [rgb(222,226,215) setFill]; UIRectFill(CGRectMake(5,0,2,1));
+@@ -72 +80 @@ + (UIColor *)pageBackground {
+-+ (UIColor *)groupedHeaderInk { return rgb(76,86,108); }
+++ (UIColor *)groupedHeaderInk { return rgb(70,79,63); }
+@@ -76 +84 @@ + (UIImage *)toolbarImage:(CGFloat)h {
+-    CGFloat c[]={0.27,0.27,0.27,1, 0.13,0.13,0.13,1, 0.03,0.03,0.03,1, 0,0,0,1}, l[]={0,0.5,0.5,1};   // Glanzkante in der Mitte
++    CGFloat c[]={0.32,0.34,0.29,1, 0.16,0.18,0.14,1, 0.09,0.11,0.08,1, 0.04,0.05,0.04,1}, l[]={0,0.48,0.48,1};   // Glanzkante in der Mitte
+@@ -118,3 +126,3 @@ + (UIView *)plainSectionHeader:(NSString *)title width:(CGFloat)w {
+-        CGFloat c[]={0.56,0.62,0.67,1, 0.72,0.76,0.79,1}, l[]={0,1}; drawGradient(CGRectMake(0,0,1,22),c,l,2);
+-        [[UIColor colorWithRed:0.44 green:0.50 blue:0.55 alpha:1] setFill]; UIRectFill(CGRectMake(0,0,1,1));
+-        [[UIColor colorWithRed:0.60 green:0.65 blue:0.69 alpha:1] setFill]; UIRectFill(CGRectMake(0,21,1,1));
++        CGFloat c[]={0.38,0.43,0.33,1, 0.30,0.36,0.27,1}, l[]={0,1}; drawGradient(CGRectMake(0,0,1,22),c,l,2);
++        [rgb(116,128,100) setFill]; UIRectFill(CGRectMake(0,0,1,1));
++        [rgb(68,78,59) setFill]; UIRectFill(CGRectMake(0,21,1,1));
+@@ -222 +230 @@ + (void)albumHeadBackground:(UIView *)h {
+-+ (UIColor *)rowColor { return rgb(233,234,236); }   // Zeilen der Musik-App
+++ (UIColor *)rowColor { return rgb(241,243,235); }   // Warm grey list rows.
+@@ -268 +276 @@ + (UIImage *)tabGlyph:(NSString *)name {
+-static int gTabVariant=3;   // gewählt: 3 (Moss). Debug "tabbar <0-4>" zeigt die anderen Vorschläge (4 = klassisch schwarz)
++static int gTabVariant=4;   // Graphite with a glass highlight.
+@@ -298 +306 @@ + (UIImage *)tabGlyph:(NSString *)name selected:(BOOL)sel {
+-    if(sel){ CGFloat c[]={1,1,1,1, 0.86,0.97,0.88,1, 0.62,0.90,0.68,1}, l[]={0,0.5,1}; drawGradient(CGRectMake(0,0,S.width,S.height),c,l,3); }
++    if(sel){ CGFloat c[]={1,1,1,1, 0.92,0.96,0.73,1, 0.70,0.83,0.43,1}, l[]={0,0.5,1}; drawGradient(CGRectMake(0,0,S.width,S.height),c,l,3); }

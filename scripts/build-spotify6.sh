@@ -88,14 +88,34 @@ while IFS= read -r symbol; do lookup+=(-U "$symbol"); done < "$symbols"
     "$mbed/lib/libmbedtls.a" "$mbed/lib/libmbedx509.a" "$mbed/lib/libmbedcrypto.a"
 bundle=com.alpinia.spotify6.airplay
 plist=/usr/libexec/PlistBuddy
-"$plist" -c "Set :CFBundleIdentifier $bundle" -c 'Set :CFBundleDisplayName Spotify6 AirPlay' \
-    -c 'Set :CFBundleVersion 1.2.5' -c 'Add :MinimumOSVersion string 6.0' "$app/Info.plist"
-printf '"CFBundleDisplayName" = "Spotify6 AirPlay";\n' > "$app/en.lproj/InfoPlist.strings"
+"$plist" -c "Set :CFBundleIdentifier $bundle" -c 'Set :CFBundleDisplayName Spotify' \
+    -c 'Set :CFBundleVersion 1.2.8' -c 'Set :CFBundleShortVersionString 1.2.8' -c 'Add :MinimumOSVersion string 6.0' "$app/Info.plist"
+printf '"CFBundleDisplayName" = "Spotify";\n' > "$app/en.lproj/InfoPlist.strings"
 cp ent.plist "$stage/entitlements.plist"
 "$plist" -c "Set :application-identifier $bundle" -c 'Add :keychain-access-groups array' \
     -c "Add :keychain-access-groups:0 string $bundle" "$stage/entitlements.plist"
 ldid -S"$stage/entitlements.plist" "$app/Spotify6"
-python3 "$root/scripts/draw-icon.py" "$app"
+icon_command=(python3 "$root/scripts/draw-spotify-retro-icon.py" "$app")
+if [[ -n "${SPOTIFY_RETRO_ICON:-}" ]]; then icon_command+=("$SPOTIFY_RETRO_ICON"); fi
+"${icon_command[@]}"
+python3 - "$app" <<'PY'
+from pathlib import Path
+import plistlib
+import sys
+
+app = Path(sys.argv[1])
+path = app / "Info.plist"
+info = plistlib.loads(path.read_bytes())
+original_icons = info["CFBundleIconFiles"]
+info["CFBundleIconFiles"] = [f"Retro{filename}" for filename in original_icons]
+info["CFBundleIcons"] = {"CFBundlePrimaryIcon": {
+    "CFBundleIconFiles": ["RetroIcon"],
+    "UIPrerenderedIcon": True,
+}}
+for filename in original_icons:
+    (app / filename).unlink()
+path.write_bytes(plistlib.dumps(info))
+PY
 [[ "$(lipo -archs "$app/Spotify6")" == armv7 ]]
 file "$app/Spotify6"
 nm "$app/Spotify6" > "$stage/symbols.txt"
