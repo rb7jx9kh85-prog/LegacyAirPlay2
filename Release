@@ -5,16 +5,16 @@ Codename: ios6
 Architectures: iphoneos-arm
 Components: main
 Description: Experimental diagnostic sender
-Date: Wed, 02 Dec 2026 11:22:25 UTC
+Date: Wed, 02 Dec 2026 12:16:04 UTC
 MD5Sum:
- c57c17c15a43df652d24324a389d15b1 709 Packages
- 4b05f3b0f98f2dd2b72220534982eabd 468 Packages.gz
- c1a2adaae8d008411bce070a73c64f6e 536 Packages.bz2
+ c017d10fcd6fe7a2c50219c4da19e13a 709 Packages
+ bb76849bf002044531b303dcfeb9571f 468 Packages.gz
+ 2d8ae31718c71e0f8ba5cda88e98ebaa 533 Packages.bz2
 SHA1:
- 879b77bc3dd944c7dbf2a020e69a585442ef115d 709 Packages
- 3410f93f22c1cd013a18996975a5d5c95f1ab1e9 468 Packages.gz
- a675be2d2470c83f922d0109af6ea1ba699128b9 536 Packages.bz2
+ a75aaceef2e476534ead95b52971315bf7e19e9b 709 Packages
+ 2a23c627ad79c37592ea77ae3a8d3a66a0f6fada 468 Packages.gz
+ f90e00bb9c15ffc864c72264f787f4ed1cdd46e2 533 Packages.bz2
 SHA256:
- 2830affb50ee60a3fe37cc7d3572125c7ce07ca6c6b87bb41738b5502530e8e8 709 Packages
- 0671967e753783d3576e732d3de997d5b8bcd3d8d837c8fe2b56a4835db56e3c 468 Packages.gz
- 1950f722e20327ba595ef68eae33dcfd24d6b93fc76c43e5b9b6b23e3fef1f0e 536 Packages.bz2
+ f42febae2fffbf332a5cad8dbabbef19b56a826f10066ad3ec9360b530b5afd5 709 Packages
+ ef8e2c7a2c5530214b131a7b0a0693f8e99cc08faa302519f306cd4f34c47ac3 468 Packages.gz
+ f47d52456f040057623a72818627dd3f753dac3f4dc80e286437112599ae1c5f 533 Packages.bz2

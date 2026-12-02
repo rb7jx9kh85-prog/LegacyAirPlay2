@@ -1,6 +1,6 @@
 Package: com.alpinia.legacyairplay2
 Name: LegacyAirPlay 2 (Diagnostic)
-Version: 0.1.0~alpha.1
+Version: 0.1.0~alpha.2
 Architecture: iphoneos-arm
 Description: Experimental standalone AirPlay 2 diagnostic sender for iPhone 4S. Sends a test tone or a local unprotected audio file.
 Maintainer: LegacyAirPlay2 project
@@ -8,9 +8,9 @@ Section: Multimedia
 Priority: optional
 Depends: firmware (>= 6.0), firmware (<< 7.0)
 Depiction: https://rb7jx9kh85-prog.github.io/LegacyAirPlay2/depictions/diagnostic.html
-Filename: debs/com.alpinia.legacyairplay2_0.1.0~alpha.1_iphoneos-arm.deb
-Size: 221298
-MD5sum: ef091ff683a24250e4d6c7a3203c70cd
-SHA1: 275261570f8f302bdcdcbbc8e68dd1a71cc1b7e5
-SHA256: b8dd77467a1042b3b9754694259eac4c285bc61ea874b78989fd9b0ffb46e10b
+Filename: debs/com.alpinia.legacyairplay2_0.1.0~alpha.2_iphoneos-arm.deb
+Size: 221436
+MD5sum: ce3114979b4b304d228ba713f30fefb6
+SHA1: 27bb4e212d2104219167a0e93bff79f4e2b6159e
+SHA256: be63feb6be73b9c4bb4191f7e477e95c4eda544d457c9e50d98338e9f1a91d73
 
