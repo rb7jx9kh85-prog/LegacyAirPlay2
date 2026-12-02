@@ -1,0 +1,11 @@
+# Spotify6 AirPlay
+
+Une variante expérimentale de Spotify6 intègre le moteur AirPlay 2 dans l’écran de lecture. Elle est construite à partir du [commit Spotify6 1.2.2](https://github.com/iKiWY/Spotify6/tree/e9d7da7860d2211741434b4e917f8a62eefe5c68), sous GPL-3.0. Le correctif est dans `integrations/spotify6/upstream.patch`. Le moteur LegacyAirPlay 2 conserve ses avis Apache-2.0 et les licences de ses composants tiers.
+
+Le bouton **AirPlay** ouvre le sélecteur UIKit de l’application. La cible **iPhone** arrête la session réseau. Le flux ne quitte le lecteur qu’une fois la session AirPlay 2 authentifiée. La callback AudioQueue fournit les échantillons PCM stéréo 16 bits à 44,1 kHz déjà produits pour la sortie par Spotify6. Les blocs que le moteur accepte sont mis en silence dans la copie locale de l’AudioQueue. Les formats hors cible et les débordements rendent la main à la sortie locale. Les modifications n’interviennent pas dans l’authentification à Spotify, le décodage des fichiers, leur stockage ou le traitement des clés.
+
+Cette version a son propre identifiant d’app, une icône bleue et un compte d’application séparé. Elle s’installe à côté de Spotify6. Spotify6 indique qu’un compte Premium est nécessaire. Le sélecteur AirPlay global d’iOS 6 reste hors du périmètre de cette intégration.
+
+## Construction
+
+Indiquez le SDK iPhoneOS 9.3 local avec `IOS_SDK`, puis lancez `make spotify6`. Le script construit les dépendances du commit Spotify6 sélectionné, applique le correctif et génère `build/Spotify6-AirPlay.ipa` en ARMv7, cible iOS 6.0. L’IPA se teste via AppSync et le service USB sur le 4S identifié.

@@ -12,8 +12,8 @@ marker = "symbols:            [ "
 system = system_stub.read_text()
 if marker not in system:
     raise SystemExit("Unsupported libSystem text-stub layout")
-memory = "_memchr, _memcmp, _memcpy, _memmove, _memset, "
-(output / "libSystem.tbd").write_text(system.replace(marker, marker + memory, 1))
+c_routines = "_memchr, _memcmp, _memcpy, _memmove, _memset, _strchr, _strcmp, "
+(output / "libSystem.tbd").write_text(system.replace(marker, marker + c_routines, 1))
 
 # The legacy runtime exposes these C++ symbols in the global namespace.
 # The newer SDK assigns them to libc++abi, where iOS 6 cannot bind them.

@@ -1,0 +1,39 @@
+diff --git a/music/Spot/MMAudio.m b/music/Spot/MMAudio.m
+index c9dfd2c..9236a8a 100644
+--- a/music/Spot/MMAudio.m
++++ b/music/Spot/MMAudio.m
+@@ -1,0 +2 @@
++#import "LAAudioOutput.h"
+@@ -97,0 +99,2 @@ static void fillCb(void *ud, AudioQueueRef q, AudioQueueBufferRef buf){
++    if (LAOfferOutputPCM(out, (size_t)got, (unsigned)gCh, gSampleRate))
++        memset(out, 0, buf->mAudioDataByteSize);
+diff --git a/music/UI/MMPlayerController.m b/music/UI/MMPlayerController.m
+index cc2e3ef..0a8c290 100644
+--- a/music/UI/MMPlayerController.m
++++ b/music/UI/MMPlayerController.m
+@@ -1,0 +2 @@
++#import "LASpotifyRoutes.h"
+@@ -88,3 +89,3 @@ - (void)buildUI {
+-    CGFloat devY   = H-28;      // "Verfügbare Geräte"
+-    CGFloat ctrlCy = H-64;      // Steuerungs-Mitte (Play-Button-Top = ctrlCy-19, unten bleiben ~19 pt)
+-    CGFloat progY  = H-124;     // Fortschrittsleiste
++    CGFloat devY   = H-44;      // "Verfügbare Geräte"
++    CGFloat ctrlCy = H-80;      // Steuerungs-Mitte (Play-Button-Top = ctrlCy-19, unten bleiben ~19 pt)
++    CGFloat progY  = H-140;     // Fortschrittsleiste
+@@ -152 +153,2 @@ - (void)buildUI {
+-    (void)devY;  // "Verfügbare Geräte" entfernt (keine Connect-Funktion)
++    [_col addSubview:LASpotifyRouteButton(self, @selector(openAirPlayRoutes),
++        CGRectMake((W - 84) / 2, devY, 84, 44), [SpotTheme ink])];
+@@ -188 +190 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
+-    CGFloat ctrlMin=hud?0:96, side=MIN(W,H-44-ctrlMin), coverX=(W-side)/2, coverY=44, barY=coverY+side, barH=H-barY;
++    CGFloat ctrlMin=hud?0:112, side=MIN(W,H-44-ctrlMin), coverX=(W-side)/2, coverY=44, barY=coverY+side, barH=H-barY;
+@@ -192 +194 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
+-    CGFloat BW=W, barX=0; if(hud){ barH=100; BW=MIN(W-48,520); barX=floor((W-BW)/2);
++    CGFloat BW=W, barX=0; if(hud){ barH=112; BW=MIN(W-48,520); barX=floor((W-BW)/2);
+@@ -284 +286,3 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
+-    if(vol){ MPVolumeView*vv=[[MPVolumeView alloc] initWithFrame:CGRectMake(24,volY,BW-48,23)]; vv.showsRouteButton=NO; [alu addSubview:vv];
++    if(vol){ MPVolumeView*vv=[[MPVolumeView alloc] initWithFrame:CGRectMake(24,volY,BW-108,23)]; vv.showsRouteButton=NO; [alu addSubview:vv];
++        [_col addSubview:LASpotifyRouteButton(self, @selector(openAirPlayRoutes),
++            CGRectMake(barX+BW-74, barY+barH-44, 68, 44), [UIColor whiteColor])];
+@@ -293,0 +298 @@ - (void)buildIOS6:(CGFloat)W height:(CGFloat)H {
++- (void)openAirPlayRoutes { LAPresentSpotifyRoutes(self); }

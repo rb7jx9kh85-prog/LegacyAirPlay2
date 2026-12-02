@@ -8,6 +8,7 @@
 @property(nonatomic, copy) void (^pinRequired)(NSString *receiver);
 @property(nonatomic, copy) void (^finished)(NSString *status);
 - (void)play:(NSURL *)file onReceiver:(LAReceiver *)receiver;
+- (void)playLiveOnReceiver:(LAReceiver *)receiver;
 - (void)submitPIN:(NSString *)pin;
 - (void)stop;
 - (BOOL)forgetReceivers;

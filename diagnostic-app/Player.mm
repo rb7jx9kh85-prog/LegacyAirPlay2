@@ -9,11 +9,19 @@
 #include "raop_loop.h"
 #include "raop_sender.h"
 #include "ring_buffer.h"
+#include "../core/LivePcm.hpp"
+#include "../integrations/spotify6/LAAudioOutput.h"
 
 using namespace fxchain;
 using namespace std::chrono;
 
 static const unsigned SampleRate = 44100;
+static std::atomic<LivePcm *> ActiveOutput{nullptr};
+
+bool LAOfferOutputPCM(const int16_t *samples, size_t frames, unsigned channels, double rate) {
+    LivePcm *output = ActiveOutput.load();
+    return output && output->offer(samples, frames, channels, rate);
+}
 static NSString *const CredentialsService = @"com.alpinia.legacyairplay2.pairing";
 
 static NSMutableDictionary *KeyQuery(NSString *service, NSString *account) {
@@ -102,6 +110,7 @@ private:
 @implementation LAPlayer {
     dispatch_queue_t _worker;
     std::atomic<bool> _cancel;
+    BOOL _live;
     NSString *_pin;
 }
 
@@ -118,7 +127,16 @@ private:
 }
 
 - (void)play:(NSURL *)file onReceiver:(LAReceiver *)receiver {
+    [self begin:file live:NO receiver:receiver];
+}
+
+- (void)playLiveOnReceiver:(LAReceiver *)receiver {
+    [self begin:nil live:YES receiver:receiver];
+}
+
+- (void)begin:(NSURL *)file live:(BOOL)live receiver:(LAReceiver *)receiver {
     if (_running || !receiver || receiver.availability) return;
+    _live = live;
     @synchronized (self) { _pin = nil; }
     _cancel.store(false);
     _running = YES;
@@ -127,22 +145,27 @@ private:
         @autoreleasepool {
             NSString *result;
             try {
-                result = [self runFile:file receiver:receiver];
+                result = [self runFile:file live:live receiver:receiver];
             } catch (const std::exception&) {
                 result = @"Erreur du moteur audio.";
             }
+            if (live) {
+                LivePcm *output = ActiveOutput.exchange(nullptr);
+                if (output) output->stop();
+            }
             dispatch_async(dispatch_get_main_queue(), ^{
                 self->_running = NO;
+                self->_live = NO;
                 if (self.finished) self.finished(result);
             });
         }
     });
 }
 
-- (NSString *)runFile:(NSURL *)file receiver:(LAReceiver *)receiver {
+- (NSString *)runFile:(NSURL *)file live:(BOOL)live receiver:(LAReceiver *)receiver {
     if (_cancel.load()) return @"Lecture arrêtée.";
     PcmSource source;
-    if (!source.open(file)) return @"Le fichier audio est illisible ou protégé.";
+    if (!live && !source.open(file)) return @"Le fichier audio est illisible ou protégé.";
     NSString *identity = SenderID();
     if (!identity) return @"Impossible d’initialiser la source aléatoire.";
     NSData *stored = ReadKey(CredentialsService, receiver.key);
@@ -155,11 +178,27 @@ private:
     NSString *error = nil;
     RaopLoop loop;
     RingBuffer<int16_t> ring(16384);
+    LivePcm *output = nullptr;
+    if (live) {
+        // A stable address avoids invalidating the pointer held by AudioQueue.
+        // The receiver picker permits only one live session in this process.
+        static LivePcm sharedOutput;
+        output = &sharedOutput;
+        output->reset();
+        ActiveOutput.store(output);
+    }
     RaopEvents events;
     events.launched = [&](bool ready, const std::string& reason) {
         streaming = ready;
         if (ready) {
-            if (!file) NSLog(@"[LegacyAirPlay2] AirPlay 2 tone session established");
+            if (output && !_cancel.load()) {
+                output->start();
+                // Close the gate if stop raced the start.
+                if (_cancel.load()) output->stop();
+                NSLog(@"[LegacyAirPlay2] Live AirPlay 2 session established");
+            } else if (!file && !live) {
+                NSLog(@"[LegacyAirPlay2] AirPlay 2 tone session established");
+            }
             [self postStatus:[NSString stringWithFormat:@"Envoi AirPlay 2 vers %@…", receiver.name]];
         } else {
             error = [NSString stringWithUTF8String:reason.c_str()] ?: @"Connexion refusée.";
@@ -176,7 +215,7 @@ private:
     };
 
     RaopSender sender(loop, std::move(events));
-    sender.attachRing(&ring);
+    sender.attachRing(output ? &output->samples : &ring);
     sender.setInputFormat(SampleRate);
     sender.setStrictReceiverAuth(true);
     sender.setAuth(receiver.pin ? RaopDeviceInfo::Auth::HapPin : RaopDeviceInfo::Auth::HapTransient,
@@ -187,6 +226,7 @@ private:
     std::array<int16_t, 2048> buffer;
     uint64_t frames = 0;
     bool eof = false;
+    bool reportedPCM = false;
     const auto never = RaopSender::Clock::time_point::max();
     auto drainUntil = never;
     while (!_cancel.load() && !closed && sender.active()) {
@@ -196,7 +236,17 @@ private:
                 @synchronized (self) { entered = _pin; _pin = nil; }
                 if (entered) sender.submitPin(entered.UTF8String);
             }
-            if (!eof && ring.availableWrite() >= buffer.size()) {
+            if (output && output->failed() != LivePcm::Failure::None) {
+                error = output->failed() == LivePcm::Failure::Format
+                    ? @"Format AirPlay non pris en charge. Retour à l’iPhone."
+                    : @"Envoi trop lent. Retour à l’iPhone.";
+                break;
+            }
+            if (output && !reportedPCM && output->samples.availableRead()) {
+                reportedPCM = true;
+                NSLog(@"[LegacyAirPlay2] Live audio buffers received");
+            }
+            if (!live && !eof && ring.availableWrite() >= buffer.size()) {
                 UInt32 count = 0;
                 if (source.read(buffer, count) != noErr) {
                     error = @"Décodage interrompu. Vérifiez le format du fichier.";
@@ -214,10 +264,12 @@ private:
             loop.pump(sender, milliseconds(15));
         }
     }
+    if (output) output->stop();
     sender.stop();
     if (_cancel.load()) return @"Lecture arrêtée.";
     if (error) return error;
     if (closed || !streaming) return @"La connexion audio a été interrompue.";
+    if (live) return @"Lecture sur l’iPhone.";
     if (!file) NSLog(@"[LegacyAirPlay2] AirPlay 2 tone sent");
     return [NSString stringWithFormat:@"Envoi terminé · %.1f s de PCM décodé%@", frames / (double)SampleRate,
             saved ? @"" : @" · Association non mémorisée"];
@@ -227,7 +279,13 @@ private:
     @synchronized (self) { _pin = [pin copy]; }
 }
 
-- (void)stop { _cancel.store(true); }
+- (void)stop {
+    _cancel.store(true);
+    if (_live) {
+        LivePcm *output = ActiveOutput.load();
+        if (output) output->stop();
+    }
+}
 
 - (BOOL)forgetReceivers {
     if (_running) return NO;

@@ -18,3 +18,7 @@ package: ios
 
 repo: package
 	./scripts/generate-repo.sh
+
+.PHONY: spotify6
+spotify6:
+	./scripts/build-spotify6.sh
